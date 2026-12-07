@@ -38,6 +38,8 @@ import com.github.damontecres.wholphin.preferences.updateScreensaverPreferences
 import com.github.damontecres.wholphin.preferences.updateSearchPreferences
 import com.github.damontecres.wholphin.preferences.updateSubtitlePreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
+import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleFonts
+import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitlePreset
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
 import com.github.damontecres.wholphin.ui.preferences.subtitle.shouldEnableSeparateHdrToggle
 import com.github.damontecres.wholphin.ui.setup.seerr.migrateSeerrUrl
@@ -113,6 +115,7 @@ class AppUpgradeHandler
             try {
                 copySubfont(true)
                 applyNetflixxPlayerDefaults(prefs)
+                applyNetflixxSubtitleDefaults(prefs)
                 upgradeApp(
                     Version.fromString(previousVersion ?: "0.0.0"),
                     Version.fromString(newVersion),
@@ -139,10 +142,15 @@ class AppUpgradeHandler
                     }
                     Timber.i("Wrote font %s to local", fontFileName)
                 }
-//                val oldFontDir = File(context.filesDir, "fonts")
-//                if (oldFontDir.exists()) {
-//                    oldFontDir.deleteRecursively()
-//                }
+                // The Cinematic subtitle font, where libass (MPV's default sub-fonts-dir) finds it
+                val fontsDir = File(context.filesDir, "fonts")
+                val cinematic = File(fontsDir, SubtitleFonts.CINEMATIC_ASSET.substringAfterLast('/'))
+                if (!cinematic.exists() || overwrite) {
+                    fontsDir.mkdirs()
+                    context.assets.open(SubtitleFonts.CINEMATIC_ASSET).use { input ->
+                        cinematic.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
             } catch (ex: Exception) {
                 Timber.e(ex, "Exception copying subfont.tff")
             }
@@ -162,8 +170,27 @@ class AppUpgradeHandler
             prefs.edit(true) { putBoolean(NETFLIXX_PLAYER_DEFAULTS_KEY, true) }
         }
 
+        /**
+         * Once per device: switch subtitles to the Cinematic look. Only the look changes; separate
+         * HDR settings and image subtitle opacity are kept, and it can be changed back in settings.
+         */
+        private suspend fun applyNetflixxSubtitleDefaults(prefs: SharedPreferences) {
+            if (prefs.getBoolean(NETFLIXX_SUBTITLE_DEFAULTS_KEY, false)) return
+            Timber.i("Applying Cinematic subtitles")
+            appPreferences.updateData {
+                it.updateInterfacePreferences {
+                    subtitlesPreferences =
+                        subtitlesPreferences.toBuilder().apply { SubtitlePreset.CINEMATIC.applyTo(this) }.build()
+                    hdrSubtitlesPreferences =
+                        hdrSubtitlesPreferences.toBuilder().apply { SubtitlePreset.CINEMATIC.applyTo(this) }.build()
+                }
+            }
+            prefs.edit(true) { putBoolean(NETFLIXX_SUBTITLE_DEFAULTS_KEY, true) }
+        }
+
         companion object {
             const val NETFLIXX_PLAYER_DEFAULTS_KEY = "netflixx.player_defaults.v1"
+            const val NETFLIXX_SUBTITLE_DEFAULTS_KEY = "netflixx.subtitle_cinematic.v1"
             const val VERSION_NAME_PREVIOUS_KEY = "version.previous.name"
             const val VERSION_CODE_PREVIOUS_KEY = "version.previous.code"
             const val VERSION_NAME_CURRENT_KEY = "version.current.name"

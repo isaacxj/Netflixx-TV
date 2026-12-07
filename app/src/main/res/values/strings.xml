@@ -1015,4 +1015,30 @@
     </string-array>
     <string name="next_episode">Next episode</string>
     <string name="next_episode_countdown">Next episode in %1$d</string>
+    <!-- Netflixx: subtitle presets -->
+    <string name="subtitle_preset">Look</string>
+    <string-array name="subtitle_presets">
+        <item>Cinematic</item>
+        <item>Classic with box</item>
+        <item>Large</item>
+        <item>Custom</item>
+    </string-array>
+    <string-array name="subtitle_preset_summaries">
+        <item>White condensed text, thin outline and soft shadow, no box</item>
+        <item>System font on a dark box</item>
+        <item>Cinematic, bigger for across the room</item>
+        <item>Your own mix of the settings below</item>
+    </string-array>
+    <string name="subtitle_outline">Outline</string>
+    <string name="subtitle_soft_shadow">Soft shadow</string>
+    <string name="subtitle_background_box">Background box</string>
+    <string name="subtitle_vertical_position">Vertical position</string>
+    <string name="subtitle_cinematic_font">Cinematic font</string>
+    <string name="subtitle_cinematic_font_on">Barlow Semi Condensed</string>
+    <string name="subtitle_cinematic_font_off">System font</string>
+    <string name="subtitle_max_two_lines">Two lines at most</string>
+    <string name="subtitle_max_two_lines_on">Longer subtitles wrap to the width instead</string>
+    <string name="subtitle_override_styled">Override styled subtitles</string>
+    <string name="subtitle_override_styled_on">ASS/SSA and styled WebVTT use this look too</string>
+    <string name="subtitle_override_styled_off">ASS/SSA keep their own look. Picture subtitles (PGS, VobSub) can\'t be restyled</string>
 </resources>

@@ -96,8 +96,10 @@ class PlayerFactory
                     PlayerBackend.UNRECOGNIZED,
                     -> {
                         val extensions = prefs.overrides.mediaExtensionsEnabled
+                        // "Override styled subtitles" needs ASS/SSA as plain cues to restyle
                         val useLibAss =
-                            prefs.overrides.assPlaybackMode == AssPlaybackMode.ASS_LIBASS
+                            prefs.overrides.assPlaybackMode == AssPlaybackMode.ASS_LIBASS &&
+                                !appPreferences.interfacePreferences.subtitlesPreferences.overrideStyled
                         val decodeAv1 = prefs.overrides.decodeAv1
                         val preferDolbyVision =
                             appPreferences.experimentalPreferences

@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.preferences
 import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
+import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitlePreset
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
 import com.google.protobuf.InvalidProtocolBufferException
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -286,4 +287,7 @@ fun SubtitlePreferences.Builder.resetSubtitles() {
     margin = SubtitleSettings.Margin.defaultValue.toInt()
     edgeThickness = SubtitleSettings.EdgeThickness.defaultValue.toInt()
     imageSubtitleOpacity = SubtitleSettings.ImageOpacity.defaultValue.toInt()
+    overrideStyled = false
+    // Netflixx default look
+    SubtitlePreset.CINEMATIC.applyTo(this)
 }
