@@ -28,6 +28,7 @@ import androidx.media3.session.MediaSession
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.size.Size
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -67,12 +68,15 @@ import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.showToast
+import com.github.damontecres.wholphin.util.AudioOutputCapabilities
+import com.github.damontecres.wholphin.util.AudioOutputMode
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
 import com.github.damontecres.wholphin.util.TrackActivityPlaybackListener
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.github.damontecres.wholphin.util.checkForSupport
+import com.github.damontecres.wholphin.util.describeAudioOutput
 import com.github.damontecres.wholphin.util.mpv.mpvDeviceProfile
 import com.github.damontecres.wholphin.util.profile.Codec
 import com.github.damontecres.wholphin.util.subtitleMimeTypes
@@ -959,6 +963,31 @@ class PlaybackViewModel
                 }
                 return@withContext false
             }
+
+        /**
+         * "5.1 passthrough", "Stereo mix" and so on, for the audio menu
+         */
+        fun audioOutputLabel(playback: CurrentPlayback?): String? {
+            if (playback == null || !playback.audioIndexEnabled) return null
+            val stream =
+                playback.mediaSourceInfo.mediaStreams?.firstOrNull {
+                    it.type == MediaStreamType.AUDIO && it.index == playback.audioIndex
+                }
+            val description =
+                describeAudioOutput(
+                    stream = stream,
+                    playMethod = playback.playMethod,
+                    transcodeInfo = playback.transcodeInfo,
+                    backend = playback.backend,
+                    caps = AudioOutputCapabilities.read(context),
+                ) ?: return null
+            return when (description.mode) {
+                AudioOutputMode.PASSTHROUGH -> context.getString(R.string.audio_passthrough, description.layout)
+                AudioOutputMode.DECODED -> context.getString(R.string.audio_decoded, description.layout)
+                AudioOutputMode.STEREO_MIX -> context.getString(R.string.audio_stereo_mix)
+                AudioOutputMode.STEREO -> context.getString(R.string.audio_stereo)
+            }
+        }
 
         fun changeAudioStream(index: Int) {
             viewModelScope.launchIO {

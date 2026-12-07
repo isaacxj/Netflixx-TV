@@ -77,6 +77,8 @@ data class PlaybackSettings(
     val hasSubtitleDownloadPermission: Boolean,
     val playbackSpeedEnabled: Boolean,
     val maxBitrate: Long,
+    /** How the current audio reaches the speakers, eg "5.1 passthrough" or "Stereo mix" */
+    val audioOutput: String? = null,
 )
 
 /**
@@ -208,6 +210,7 @@ fun PlaybackDialog(
                     onPlaybackActionClick.invoke(PlaybackAction.ToggleAudio(choice.index))
                 },
                 gravity = rightGravity,
+                header = settings.audioOutput?.let { stringResource(R.string.audio_playing_as, it) },
             )
         }
 
@@ -436,7 +439,9 @@ fun SubtitleChoiceBottomDialog(
                             )
                         },
                         supportingContent = {
-                            if (choice.streamTitle != null) Text(choice.displayTitle)
+                            val supporting =
+                                choice.details ?: choice.displayTitle.takeIf { choice.streamTitle != null }
+                            if (supporting != null) Text(supporting)
                         },
                         interactionSource = interactionSource,
                         modifier = Modifier.focusRequester(choiceFocusRequesters[index]),
@@ -485,6 +490,7 @@ fun StreamChoiceBottomDialog(
     onSelectChoice: (Int, SimpleMediaStream) -> Unit,
     gravity: Int,
     currentChoice: Int? = null,
+    header: String? = null,
 ) {
     val focusRequesters = remember(choices.size) { List(choices.size) { FocusRequester() } }
     if (currentChoice != null) {
@@ -524,6 +530,16 @@ fun StreamChoiceBottomDialog(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (header != null) {
+                    item {
+                        Text(
+                            text = header,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
                 itemsIndexed(choices) { index, choice ->
                     val interactionSource = remember { MutableInteractionSource() }
                     ListItem(
@@ -541,7 +557,9 @@ fun StreamChoiceBottomDialog(
                             )
                         },
                         supportingContent = {
-                            if (choice.streamTitle != null) Text(choice.displayTitle)
+                            val supporting =
+                                choice.details ?: choice.displayTitle.takeIf { choice.streamTitle != null }
+                            if (supporting != null) Text(supporting)
                         },
                         interactionSource = interactionSource,
                         modifier = Modifier.focusRequester(focusRequesters[index]),

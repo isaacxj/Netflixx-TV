@@ -757,6 +757,8 @@ fun PlaybackPageContent(
                     // See https://github.com/damontecres/Wholphin/issues/164
                     playbackSpeedEnabled = playerBackend == PlayerBackend.MPV || state.currentPlayback?.audioDecoder != null,
                     maxBitrate = state.maxBitrate,
+                    audioOutput =
+                        remember(state.currentPlayback) { viewModel.audioOutputLabel(state.currentPlayback) },
                 ),
             onDismissRequest = {
                 playbackDialog =
