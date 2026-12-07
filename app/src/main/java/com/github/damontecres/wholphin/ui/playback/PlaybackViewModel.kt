@@ -1162,7 +1162,7 @@ class PlaybackViewModel
 
                                 prefs.showNextUpWhen != ShowNextUpWhen.NEXT_UP_NEVER -> {
                                     Timber.v("Setting next up to ${nextItem.id}")
-                                    _state.update { it.copy(nextUp = nextItem.item) }
+                                    _state.update { it.copy(nextUp = nextItem.item, nextUpDuringCredits = false) }
                                 }
 
                                 else -> {
@@ -1239,8 +1239,13 @@ class PlaybackViewModel
                                 ) {
                                     val nextItem = state.nextItem()
                                     if (nextItem is PlaylistItem.Media) {
-                                        Timber.v("Setting next up during outro to ${nextItem?.id}")
-                                        _state.update { it.copy(nextUp = nextItem.item) }
+                                        if (prefs.skipOutros == SkipSegmentBehavior.AUTO_SKIP) {
+                                            Timber.v("Credits started, playing next episode ${nextItem.id}")
+                                            playNextUp()
+                                        } else {
+                                            Timber.v("Setting next up during outro to ${nextItem.id}")
+                                            _state.update { it.copy(nextUp = nextItem.item, nextUpDuringCredits = true) }
+                                        }
                                     }
                                 } else {
                                     val behavior =
@@ -1405,7 +1410,7 @@ class PlaybackViewModel
         }
 
         suspend fun cancelUpNextEpisode() {
-            _state.update { it.copy(nextUp = null) }
+            _state.update { it.copy(nextUp = null, nextUpDuringCredits = false) }
         }
 
         fun playItemInPlaylist(item: BaseItem) {

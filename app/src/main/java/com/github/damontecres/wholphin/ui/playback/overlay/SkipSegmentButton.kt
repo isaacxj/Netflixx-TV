@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -37,9 +38,10 @@ fun SkipSegmentButton(
     onLongClick: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    // Netflixx: a squared button with a slowly pulsing red outline
     val infiniteTransition = rememberInfiniteTransition("SkipSegmentButton")
     val color by infiniteTransition.animateColor(
-        initialValue = MaterialTheme.colorScheme.onSurface,
+        initialValue = MaterialTheme.colorScheme.primary,
         targetValue = Color.Transparent,
         animationSpec =
             InfiniteRepeatableSpec(
@@ -52,27 +54,28 @@ fun SkipSegmentButton(
         onClick = onClick,
         modifier =
             modifier.drawBehind {
-                val px = 6.dp.toPx()
+                val px = 4.dp.toPx()
                 drawRoundRect(
                     color = color,
-                    cornerRadius = CornerRadius(this.size.width * .5f),
+                    cornerRadius = CornerRadius(8.dp.toPx()),
                     topLeft = Offset(-px, -px),
                     size = Size(this.size.width + px * 2, this.size.height + px * 2),
+                    style = Stroke(width = 2.dp.toPx()),
                 )
             },
         onLongClick = onLongClick,
         enabled = true,
         contentPadding =
             PaddingValues(
-                start = 8.dp,
-                top = 4.dp,
-                end = 8.dp,
-                bottom = 4.dp,
+                start = 20.dp,
+                top = 8.dp,
+                end = 20.dp,
+                bottom = 8.dp,
             ),
-        contentHeight = 32.dp,
+        contentHeight = 44.dp,
         interactionSource = interactionSource,
         content = {
-            Text(text = stringResource(type.skipStringRes))
+            Text(text = stringResource(type.skipStringRes), style = MaterialTheme.typography.titleSmall)
         },
     )
 }

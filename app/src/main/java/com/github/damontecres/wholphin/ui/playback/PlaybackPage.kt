@@ -82,6 +82,7 @@ import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.overlay.CreditsNextEpisode
 import com.github.damontecres.wholphin.ui.playback.overlay.DpadSeekOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.PauseIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
@@ -332,15 +333,17 @@ fun PlaybackPageContent(
     val showSegment =
         state.currentSegment?.interacted == false &&
             state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L
+    // The big Next Up panel (end of episode) shrinks the video; the credits overlay doesn't
+    val showNextUpPanel = state.nextUp != null && !state.nextUpDuringCredits
     BackHandler(showSegment) {
         viewModel.updateSegment(state.currentSegment?.segment?.id, true)
     }
 
     Box(
         modifier
-            .background(if (state.nextUp == null) Color.Black else MaterialTheme.colorScheme.background),
+            .background(if (!showNextUpPanel) Color.Black else MaterialTheme.colorScheme.background),
     ) {
-        val playerSize by animateFloatAsState(if (state.nextUp == null) 1f else .6f)
+        val playerSize by animateFloatAsState(if (!showNextUpPanel) 1f else .6f)
         Box(
             modifier =
                 Modifier
@@ -602,20 +605,24 @@ fun PlaybackPageContent(
             )
         }
 
-        // Ask to skip intros, etc button
+        // Ask to skip intros, etc button. It stays for the whole segment and takes D-pad focus
+        // (playback keeps going), then fades out once the segment ends. The last segment is
+        // remembered so the button still has a label while it fades.
+        var shownSegment by remember { mutableStateOf(state.currentSegment) }
+        if (state.currentSegment != null) shownSegment = state.currentSegment
         AnimatedVisibility(
             showSegment,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(700)),
             modifier =
                 Modifier
-                    .padding(40.dp)
+                    .padding(48.dp)
                     .align(Alignment.BottomEnd),
         ) {
-            state.currentSegment?.let { segment ->
+            shownSegment?.let { segment ->
                 val focusRequester = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
+                LaunchedEffect(segment.segment.id) {
                     focusRequester.tryRequestFocus()
-                    delay(10.seconds)
-                    viewModel.updateSegment(segment.segment.id, true)
                 }
                 SkipSegmentButton(
                     type = segment.segment.type,
@@ -637,8 +644,37 @@ fun PlaybackPageContent(
                 viewModel.navigationManager.goBack()
             }
         }
+        // Next episode over the credits: a 10 second countdown with Cancel
         AnimatedVisibility(
-            state.nextUp != null,
+            state.nextUp != null && state.nextUpDuringCredits,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(500)),
+            modifier =
+                Modifier
+                    .padding(48.dp)
+                    .align(Alignment.BottomEnd),
+        ) {
+            state.nextUp?.let {
+                CreditsNextEpisode(
+                    title =
+                        listOfNotNull(it.data.seasonEpisode, it.name)
+                            .joinToString(" - ")
+                            .ifBlank { null },
+                    autoPlay = remember(it.id) { viewModel.shouldAutoPlayNextUp() },
+                    onPlayNext = {
+                        viewModel.reportInteraction()
+                        controllerViewState.hideControls()
+                        viewModel.playNextUp()
+                    },
+                    onCancel = {
+                        viewModel.reportInteraction()
+                        scope.launch(ExceptionHandler()) { viewModel.cancelUpNextEpisode() }
+                    },
+                )
+            }
+        }
+        AnimatedVisibility(
+            showNextUpPanel,
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter),

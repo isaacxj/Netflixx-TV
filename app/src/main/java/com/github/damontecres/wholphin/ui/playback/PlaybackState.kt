@@ -22,6 +22,8 @@ data class PlaybackState(
     val analyticsState: AnalyticsState = AnalyticsState(),
     val subtitleCues: List<Cue> = emptyList(),
     val nextUp: BaseItem? = null,
+    /** True when [nextUp] came from the credits starting, shown as the small Next episode overlay */
+    val nextUpDuringCredits: Boolean = false,
     val playlistIndex: Int = 0,
     val playlist: Playlist = Playlist(emptyList()),
     val maxBitrate: Long = -1L,
