@@ -385,10 +385,10 @@
     <string name="exoplayer_options">ExoPlayer Options</string>
     <string name="skip_segment_unknown">Skip Segment</string>
     <string name="skip_segment_commercial">Skip Ads</string>
-    <string name="skip_segment_preview">Skip Preview</string>
-    <string name="skip_segment_recap">Skip Recap</string>
-    <string name="skip_segment_outro">Skip Outro</string>
-    <string name="skip_segment_intro">Skip Intro</string>
+    <string name="skip_segment_preview">Skip preview</string>
+    <string name="skip_segment_recap">Skip recap</string>
+    <string name="skip_segment_outro">Skip credits</string>
+    <string name="skip_segment_intro">Skip intro</string>
     <string name="played">Played</string>
     <string name="filter">Filter</string>
     <string name="year">Year</string>
@@ -998,4 +998,21 @@
     <string name="audio_track_default">Default</string>
     <string name="audio_track_commentary">Commentary</string>
     <string name="audio_track_original">Original</string>
+    <!-- Netflixx: skip intro and credits -->
+    <string name="skip_intro_and_credits">Skip intro &amp; credits</string>
+    <string name="skip_intro_ask">Ask</string>
+    <string name="skip_intro_auto">Skip automatically</string>
+    <string name="skip_intro_off">Off</string>
+    <string-array name="skip_intro_and_credits_options">
+        <item>@string/skip_intro_ask</item>
+        <item>@string/skip_intro_auto</item>
+        <item>@string/skip_intro_off</item>
+    </string-array>
+    <string-array name="skip_intro_and_credits_summaries">
+        <item>A Skip intro button during intros and recaps, Next episode at the credits</item>
+        <item>Jump over intros and recaps, start the next episode at the credits</item>
+        <item>Play everything; Next up shows when the episode ends</item>
+    </string-array>
+    <string name="next_episode">Next episode</string>
+    <string name="next_episode_countdown">Next episode in %1$d</string>
 </resources>

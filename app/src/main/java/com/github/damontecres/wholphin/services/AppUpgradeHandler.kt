@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.services
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageInfo
 import android.os.Build
 import androidx.core.content.edit
@@ -21,6 +22,7 @@ import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.ExperimentalPreference
 import com.github.damontecres.wholphin.preferences.HdrOverrideMode
 import com.github.damontecres.wholphin.preferences.ScreensaverPreference
+import com.github.damontecres.wholphin.preferences.SkipSegmentBehavior
 import com.github.damontecres.wholphin.preferences.update
 import com.github.damontecres.wholphin.preferences.updateAdvancedPreferences
 import com.github.damontecres.wholphin.preferences.updateExperimentalPreferences
@@ -110,6 +112,7 @@ class AppUpgradeHandler
             }
             try {
                 copySubfont(true)
+                applyNetflixxPlayerDefaults(prefs)
                 upgradeApp(
                     Version.fromString(previousVersion ?: "0.0.0"),
                     Version.fromString(newVersion),
@@ -145,7 +148,22 @@ class AppUpgradeHandler
             }
         }
 
+        /**
+         * Once per device: switch an existing install to the Netflixx player defaults (ask to skip
+         * intros, recaps and previews; Next episode at the credits). Keyed on its own flag rather
+         * than a version, since Netflixx builds are numbered by CI run.
+         */
+        private suspend fun applyNetflixxPlayerDefaults(prefs: SharedPreferences) {
+            if (prefs.getBoolean(NETFLIXX_PLAYER_DEFAULTS_KEY, false)) return
+            Timber.i("Applying Netflixx player defaults")
+            appPreferences.updateData {
+                AppPreference.SkipIntroAndCredits.setter(it, SkipSegmentBehavior.ASK_TO_SKIP)
+            }
+            prefs.edit(true) { putBoolean(NETFLIXX_PLAYER_DEFAULTS_KEY, true) }
+        }
+
         companion object {
+            const val NETFLIXX_PLAYER_DEFAULTS_KEY = "netflixx.player_defaults.v1"
             const val VERSION_NAME_PREVIOUS_KEY = "version.previous.name"
             const val VERSION_CODE_PREVIOUS_KEY = "version.previous.code"
             const val VERSION_NAME_CURRENT_KEY = "version.current.name"
