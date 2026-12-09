@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NETFLIXX_VERSION_CODE: ${{ github.run_number }}
-      NETFLIXX_VERSION_NAME: 1.0.${{ github.run_number }}
+      NETFLIXX_VERSION_NAME: 1.1.${{ github.run_number }}
       GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx12g -XX:MaxMetaspaceSize=1024m'"
     steps:
       - name: Checkout the code

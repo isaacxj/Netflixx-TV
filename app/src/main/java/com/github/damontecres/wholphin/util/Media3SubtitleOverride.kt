@@ -12,6 +12,10 @@ import java.lang.reflect.Field
 @OptIn(UnstableApi::class)
 class Media3SubtitleOverride(
     val outlineThicknessPx: Float,
+    /** Blur radius of the drop shadow; null keeps media3's (2dp) */
+    val shadowRadiusPx: Float? = null,
+    /** How far down-right the drop shadow falls; null keeps media3's (2dp) */
+    val shadowOffsetPx: Float? = null,
 ) {
     companion object {
         private lateinit var outputField: Field
@@ -19,9 +23,13 @@ class Media3SubtitleOverride(
         private lateinit var paintersField: Field
         private lateinit var classSubtitlePainter: Class<*>
         private lateinit var outlineWidthField: Field
+        private var shadowRadiusField: Field? = null
+        private var shadowOffsetField: Field? = null
 
         var initialized: Boolean
             private set
+
+        val shadowSupported: Boolean get() = shadowRadiusField != null && shadowOffsetField != null
 
         init {
             try {
@@ -39,6 +47,17 @@ class Media3SubtitleOverride(
                 Timber.w(ex, "Error initializing")
                 initialized = false
             }
+            try {
+                // Used for the soft shadow layer; the outline still works if these ever move
+                shadowRadiusField =
+                    classSubtitlePainter.getDeclaredField("shadowRadius").apply { isAccessible = true }
+                shadowOffsetField =
+                    classSubtitlePainter.getDeclaredField("shadowOffset").apply { isAccessible = true }
+            } catch (ex: Exception) {
+                Timber.w(ex, "Subtitle shadow fields not found")
+                shadowRadiusField = null
+                shadowOffsetField = null
+            }
         }
     }
 
@@ -50,6 +69,8 @@ class Media3SubtitleOverride(
                 val painters = paintersField.get(canvasSubtitleOutput) as List<*>
                 painters.forEach { painter ->
                     outlineWidthField.set(painter, outlineThicknessPx)
+                    shadowRadiusPx?.let { shadowRadiusField?.set(painter, it) }
+                    shadowOffsetPx?.let { shadowOffsetField?.set(painter, it) }
                 }
             }
         } catch (ex: Exception) {

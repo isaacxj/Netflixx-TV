@@ -76,6 +76,8 @@ fun createDeviceProfile(
     forceEnabledHdr: Set<String>,
     forceDisabledHdr: Set<String>,
     maxResolution: Int,
+    // False when the TV/soundbar can take AC3 but not EAC3 passthrough: the server converts EAC3
+    isEAC3Enabled: Boolean = true,
 ) = buildDeviceProfile {
     val allowedAudioCodecs =
         when {
@@ -86,6 +88,12 @@ fun createDeviceProfile(
             !isAC3Enabled -> {
                 supportedAudioCodecs
                     .filterNot { it == Codec.Audio.EAC3 || it == Codec.Audio.AC3 }
+                    .toTypedArray()
+            }
+
+            !isEAC3Enabled -> {
+                supportedAudioCodecs
+                    .filterNot { it == Codec.Audio.EAC3 }
                     .toTypedArray()
             }
 

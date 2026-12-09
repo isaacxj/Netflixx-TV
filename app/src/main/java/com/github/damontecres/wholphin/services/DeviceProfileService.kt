@@ -9,6 +9,7 @@ import com.github.damontecres.wholphin.preferences.HdrOverrideMode
 import com.github.damontecres.wholphin.preferences.PlaybackOverrides
 import com.github.damontecres.wholphin.preferences.enabled
 import com.github.damontecres.wholphin.preferences.getHdrRangeTypesFor
+import com.github.damontecres.wholphin.util.AudioOutputCapabilities
 import com.github.damontecres.wholphin.util.DolbyVisionProfile7Conversion
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.github.damontecres.wholphin.util.profile.MediaCodecCapabilitiesTest
@@ -54,6 +55,8 @@ class DeviceProfileService
                             experimental = appPrefs.experimentalPreferences,
                             jellyfinTenEleven =
                                 serverVersion != null && serverVersion >= ServerVersion(10, 11, 0),
+                            // Re-read each time, so plugging in or switching off a soundbar takes effect
+                            audioOutput = AudioOutputCapabilities.read(context),
                         )
                     if (deviceProfile == null || this@DeviceProfileService.configuration != newConfig) {
                         this@DeviceProfileService.configuration = newConfig
@@ -61,8 +64,15 @@ class DeviceProfileService
                             createDeviceProfile(
                                 mediaTest = mediaCodecCapabilitiesTest,
                                 maxBitrate = newConfig.maxBitrate,
-                                isAC3Enabled = newConfig.overrides.ac3Supported,
-                                downMixAudio = newConfig.overrides.downmixStereo,
+                                // Dolby goes to the app only if the TV/soundbar takes it as-is
+                                // (passthrough); otherwise the server converts it, mixing down to
+                                // stereo when the output can't play more.
+                                isAC3Enabled =
+                                    newConfig.overrides.ac3Supported && newConfig.audioOutput.anyDolbyPassthrough,
+                                isEAC3Enabled = newConfig.audioOutput.passthroughEac3,
+                                downMixAudio =
+                                    newConfig.overrides.downmixStereo ||
+                                        (!newConfig.audioOutput.anyDolbyPassthrough && newConfig.audioOutput.maxChannels <= 2),
                                 assDirectPlay = newConfig.overrides.assPlaybackMode != AssPlaybackMode.ASS_TRANSCODE,
                                 pgsDirectPlay = newConfig.overrides.directPlayPgs,
                                 decodeAv1 = prefs.overrides.decodeAv1,
@@ -98,4 +108,5 @@ data class DeviceProfileConfiguration(
     val overrides: PlaybackOverrides,
     val experimental: ExperimentalPreferences,
     val jellyfinTenEleven: Boolean,
+    val audioOutput: AudioOutputCapabilities,
 )

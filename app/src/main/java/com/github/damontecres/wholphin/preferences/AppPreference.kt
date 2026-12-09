@@ -696,7 +696,7 @@ sealed interface AppPreference<Pref, T> {
         val SkipPreviews =
             AppChoicePreference<AppPreferences, SkipSegmentBehavior>(
                 title = R.string.skip_previews_behavior,
-                defaultValue = SkipSegmentBehavior.IGNORE,
+                defaultValue = SkipSegmentBehavior.ASK_TO_SKIP,
                 getter = { it.playbackPreferences.skipPreviews },
                 setter = { prefs, value ->
                     prefs.updatePlaybackPreferences { skipPreviews = value }
@@ -709,7 +709,7 @@ sealed interface AppPreference<Pref, T> {
         val SkipRecaps =
             AppChoicePreference<AppPreferences, SkipSegmentBehavior>(
                 title = R.string.skip_recap_behavior,
-                defaultValue = SkipSegmentBehavior.IGNORE,
+                defaultValue = SkipSegmentBehavior.ASK_TO_SKIP,
                 getter = { it.playbackPreferences.skipRecaps },
                 setter = { prefs, value ->
                     prefs.updatePlaybackPreferences { skipRecaps = value }
@@ -717,6 +717,47 @@ sealed interface AppPreference<Pref, T> {
                 displayValues = R.array.skip_behaviors,
                 indexToValue = { SkipSegmentBehavior.forNumber(it) },
                 valueToIndex = { if (it != SkipSegmentBehavior.UNRECOGNIZED) it.number else 0 },
+            )
+
+        /**
+         * Netflixx's one switch for intros, recaps, previews and credits. Sets the per-type skip
+         * behaviours below and when "Next episode" shows; "Skip behavior" still fine-tunes them.
+         */
+        val SkipIntroAndCredits =
+            AppChoicePreference<AppPreferences, SkipSegmentBehavior>(
+                title = R.string.skip_intro_and_credits,
+                defaultValue = SkipSegmentBehavior.ASK_TO_SKIP,
+                getter = { it.playbackPreferences.skipIntros },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences {
+                        skipIntros = value
+                        skipRecaps = value
+                        skipPreviews = value
+                        skipOutros = value
+                        showNextUpWhen =
+                            if (value == SkipSegmentBehavior.IGNORE) {
+                                ShowNextUpWhen.END_OF_PLAYBACK
+                            } else {
+                                ShowNextUpWhen.DURING_CREDITS
+                            }
+                    }
+                },
+                displayValues = R.array.skip_intro_and_credits_options,
+                subtitles = R.array.skip_intro_and_credits_summaries,
+                indexToValue = {
+                    when (it) {
+                        1 -> SkipSegmentBehavior.AUTO_SKIP
+                        2 -> SkipSegmentBehavior.IGNORE
+                        else -> SkipSegmentBehavior.ASK_TO_SKIP
+                    }
+                },
+                valueToIndex = {
+                    when (it) {
+                        SkipSegmentBehavior.AUTO_SKIP -> 1
+                        SkipSegmentBehavior.IGNORE -> 2
+                        else -> 0
+                    }
+                },
             )
 
         val SkipSegments =
@@ -838,7 +879,7 @@ sealed interface AppPreference<Pref, T> {
         val ShowNextUpTiming =
             AppChoicePreference<AppPreferences, ShowNextUpWhen>(
                 title = R.string.show_next_up_when,
-                defaultValue = ShowNextUpWhen.END_OF_PLAYBACK,
+                defaultValue = ShowNextUpWhen.DURING_CREDITS,
                 getter = { it.playbackPreferences.showNextUpWhen },
                 setter = { prefs, value ->
                     prefs.updatePlaybackPreferences { showNextUpWhen = value }
@@ -1327,6 +1368,7 @@ val advancedPreferences =
                         AppPreference.ControllerTimeout,
                         AppPreference.CinemaMode,
                         AppPreference.GlobalContentScale,
+                        AppPreference.SkipIntroAndCredits,
                         AppPreference.SkipSegments,
                         AppPreference.DpadSeekModePref,
                         AppPreference.MaxResolutionPref,

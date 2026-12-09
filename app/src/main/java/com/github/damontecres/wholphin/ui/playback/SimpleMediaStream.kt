@@ -14,6 +14,8 @@ data class SimpleMediaStream(
     val index: Int,
     val streamTitle: String?,
     val displayTitle: String,
+    /** Optional second line in track menus; audio uses it for flags and the track's own title */
+    val details: String? = null,
 ) {
     companion object {
         fun from(

@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +60,6 @@ import androidx.core.view.children
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
@@ -73,6 +71,7 @@ import com.github.damontecres.wholphin.mpv.MpvPlayer
 import com.github.damontecres.wholphin.preferences.AssPlaybackMode
 import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
+import com.github.damontecres.wholphin.preferences.SubtitlePreferences
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.skipBackOnResume
 import com.github.damontecres.wholphin.ui.AppColors
@@ -82,6 +81,7 @@ import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.overlay.CreditsNextEpisode
 import com.github.damontecres.wholphin.ui.playback.overlay.DpadSeekOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.PauseIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
@@ -89,13 +89,11 @@ import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipSegmentButton
 import com.github.damontecres.wholphin.ui.playback.overlay.rememberSeekBarState
-import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
-import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
+import com.github.damontecres.wholphin.ui.preferences.subtitle.StyledSubtitleView
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
-import com.github.damontecres.wholphin.util.Media3SubtitleOverride
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -332,15 +330,17 @@ fun PlaybackPageContent(
     val showSegment =
         state.currentSegment?.interacted == false &&
             state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L
+    // The big Next Up panel (end of episode) shrinks the video; the credits overlay doesn't
+    val showNextUpPanel = state.nextUp != null && !state.nextUpDuringCredits
     BackHandler(showSegment) {
         viewModel.updateSegment(state.currentSegment?.segment?.id, true)
     }
 
     Box(
         modifier
-            .background(if (state.nextUp == null) Color.Black else MaterialTheme.colorScheme.background),
+            .background(if (!showNextUpPanel) Color.Black else MaterialTheme.colorScheme.background),
     ) {
-        val playerSize by animateFloatAsState(if (state.nextUp == null) 1f else .6f)
+        val playerSize by animateFloatAsState(if (!showNextUpPanel) 1f else .6f)
         Box(
             modifier =
                 Modifier
@@ -501,7 +501,6 @@ fun PlaybackPageContent(
                 analyticsState = state.analyticsState,
             )
 
-            var subtitleStyleAppliedForHdr by remember { mutableStateOf(state.currentMediaInfo.videoStream?.hdr == true) }
             val subtitleSettings =
                 remember(state.currentMediaInfo) {
                     Timber.v("subtitle choice: ${state.currentMediaInfo.videoStream?.hdr}")
@@ -521,8 +520,8 @@ fun PlaybackPageContent(
             val isImageSubtitles =
                 remember(state.subtitleCues) { state.subtitleCues.firstOrNull()?.bitmap != null }
 
-            // Reset cueCount when density changes to force re-applying subtitle style
-            var cueCount by remember(density) { mutableIntStateOf(0) }
+            // Re-apply the style when the settings or density change (the HDR/SDR switch changes the settings)
+            var styledFor by remember(density) { mutableStateOf<SubtitlePreferences?>(null) }
 
             val subtitleVisible =
                 skipIndicatorDuration == 0L &&
@@ -531,12 +530,13 @@ fun PlaybackPageContent(
 
             AndroidView(
                 factory = { context ->
-                    SubtitleView(context).apply {
-                        subtitleSettings.applyTo(this)
+                    StyledSubtitleView(context).apply {
+                        applyStyle(subtitleSettings)
+                        styledFor = subtitleSettings
                         playerInstance.assHandler?.let { assHandler ->
                             if (prefs.overrides.assPlaybackMode == AssPlaybackMode.ASS_LIBASS) {
                                 Timber.v("Adding AssSubtitleView")
-                                addView(
+                                textLayer.addView(
                                     AssSubtitleView(context, assHandler).apply {
                                         layoutParams =
                                             FrameLayout
@@ -551,20 +551,14 @@ fun PlaybackPageContent(
                     }
                 },
                 update = { subtitleView ->
-                    if (subtitleStyleAppliedForHdr != state.currentMediaInfo.videoStream?.hdr) {
-                        // If the media has switched between SDR & HDR, reapply subtitle settings
-                        Timber.v("Switching SDR/HDR, reapplying subtitle style")
-                        subtitleSettings.applyTo(subtitleView)
+                    if (styledFor != subtitleSettings) {
+                        Timber.v("Subtitle settings, density or SDR/HDR changed, reapplying subtitle style")
+                        subtitleView.applyStyle(subtitleSettings)
+                        styledFor = subtitleSettings
                     }
+                    // Also styles the painters media3 creates for new cues
                     subtitleView.setCues(state.subtitleCues)
-                    if (state.subtitleCues.size > cueCount) {
-                        Timber.i("Applying subtitle style to SubtitleView")
-                        // The output creates a painter for each cue, so need to apply the changes when the number of cues increases
-                        Media3SubtitleOverride(subtitleSettings.calculateEdgeSize(density))
-                            .apply(subtitleView)
-                        cueCount = state.subtitleCues.size
-                    }
-                    subtitleView.children.firstOrNull { it is AssSubtitleView }?.let {
+                    subtitleView.textLayer.children.firstOrNull { it is AssSubtitleView }?.let {
                         (it as? AssSubtitleView)?.apply {
                             val resized =
                                 layoutParams.let { it.width != playerSurfaceSize.width || it.height != playerSurfaceSize.height }
@@ -602,20 +596,24 @@ fun PlaybackPageContent(
             )
         }
 
-        // Ask to skip intros, etc button
+        // Ask to skip intros, etc button. It stays for the whole segment and takes D-pad focus
+        // (playback keeps going), then fades out once the segment ends. The last segment is
+        // remembered so the button still has a label while it fades.
+        var shownSegment by remember { mutableStateOf(state.currentSegment) }
+        if (state.currentSegment != null) shownSegment = state.currentSegment
         AnimatedVisibility(
             showSegment,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(700)),
             modifier =
                 Modifier
-                    .padding(40.dp)
+                    .padding(48.dp)
                     .align(Alignment.BottomEnd),
         ) {
-            state.currentSegment?.let { segment ->
+            shownSegment?.let { segment ->
                 val focusRequester = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
+                LaunchedEffect(segment.segment.id) {
                     focusRequester.tryRequestFocus()
-                    delay(10.seconds)
-                    viewModel.updateSegment(segment.segment.id, true)
                 }
                 SkipSegmentButton(
                     type = segment.segment.type,
@@ -637,8 +635,37 @@ fun PlaybackPageContent(
                 viewModel.navigationManager.goBack()
             }
         }
+        // Next episode over the credits: a 10 second countdown with Cancel
         AnimatedVisibility(
-            state.nextUp != null,
+            state.nextUp != null && state.nextUpDuringCredits,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(500)),
+            modifier =
+                Modifier
+                    .padding(48.dp)
+                    .align(Alignment.BottomEnd),
+        ) {
+            state.nextUp?.let {
+                CreditsNextEpisode(
+                    title =
+                        listOfNotNull(it.data.seasonEpisode, it.name)
+                            .joinToString(" - ")
+                            .ifBlank { null },
+                    autoPlay = remember(it.id) { viewModel.shouldAutoPlayNextUp() },
+                    onPlayNext = {
+                        viewModel.reportInteraction()
+                        controllerViewState.hideControls()
+                        viewModel.playNextUp()
+                    },
+                    onCancel = {
+                        viewModel.reportInteraction()
+                        scope.launch(ExceptionHandler()) { viewModel.cancelUpNextEpisode() }
+                    },
+                )
+            }
+        }
+        AnimatedVisibility(
+            showNextUpPanel,
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter),
@@ -757,6 +784,8 @@ fun PlaybackPageContent(
                     // See https://github.com/damontecres/Wholphin/issues/164
                     playbackSpeedEnabled = playerBackend == PlayerBackend.MPV || state.currentPlayback?.audioDecoder != null,
                     maxBitrate = state.maxBitrate,
+                    audioOutput =
+                        remember(state.currentPlayback) { viewModel.audioOutputLabel(state.currentPlayback) },
                 ),
             onDismissRequest = {
                 playbackDialog =

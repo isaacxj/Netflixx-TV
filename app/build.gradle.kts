@@ -79,7 +79,7 @@ configure<ApplicationExtension> {
         applicationId = "com.isaacxj.netflixx"
         minSdk = libs.versions.minSdk.getInt()
         targetSdk = libs.versions.targetSdk.getInt()
-        // The Netflixx build sets these from its run number (1.0.<run>), since the fork has no tags.
+        // The Netflixx build sets these from its run number (1.1.<run>), since the fork has no tags.
         versionCode =
             providers.environmentVariable("NETFLIXX_VERSION_CODE").orNull?.toInt()
                 ?: gitTags.trim().lines().size

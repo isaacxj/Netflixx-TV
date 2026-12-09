@@ -2,7 +2,6 @@ package com.github.damontecres.wholphin.ui.preferences.subtitle
 
 import android.content.pm.ActivityInfo
 import android.os.Build
-import androidx.annotation.Dimension
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,9 +40,7 @@ import com.github.damontecres.wholphin.preferences.resetSubtitles
 import com.github.damontecres.wholphin.preferences.updateInterfacePreferences
 import com.github.damontecres.wholphin.ui.findActivity
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
-import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.toSubtitleStyle
-import com.github.damontecres.wholphin.util.Media3SubtitleOverride
 import timber.log.Timber
 
 @OptIn(UnstableApi::class)
@@ -56,7 +52,6 @@ fun SubtitleStylePage(
     viewModel: PreferencesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     var preferences by remember { mutableStateOf(initialPreferences) }
     LaunchedEffect(Unit) {
         viewModel.preferenceDataStore.data.collect {
@@ -120,17 +115,15 @@ fun SubtitleStylePage(
                     examples.forEach { (text, padding) ->
                         AndroidView(
                             factory = { context ->
-                                SubtitleView(context)
+                                StyledSubtitleView(context)
                             },
                             update = {
-                                it.setStyle(prefs.toSubtitleStyle())
-                                it.setFixedTextSize(Dimension.SP, prefs.fontSize.toFloat())
+                                it.applyStyle(prefs.update { margin = 0 })
                                 it.setCues(
                                     listOf(
                                         Cue.Builder().setText(text).build(),
                                     ),
                                 )
-                                Media3SubtitleOverride(prefs.calculateEdgeSize(density)).apply(it)
                             },
                             modifier =
                                 Modifier
@@ -144,17 +137,15 @@ fun SubtitleStylePage(
                 // Margin
                 AndroidView(
                     factory = { context ->
-                        SubtitleView(context)
+                        StyledSubtitleView(context)
                     },
                     update = {
-                        it.setStyle(prefs.toSubtitleStyle())
-                        it.setFixedTextSize(Dimension.SP, prefs.fontSize.toFloat())
+                        it.applyStyle(prefs)
                         it.setCues(
                             listOf(
                                 Cue.Builder().setText("Subtitles margin below here").build(),
                             ),
                         )
-                        it.setBottomPaddingFraction(prefs.margin.toFloat() / 100f)
                     },
                     modifier =
                         Modifier

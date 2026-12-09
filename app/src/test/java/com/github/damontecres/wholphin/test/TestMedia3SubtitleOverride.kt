@@ -11,4 +11,11 @@ class TestMedia3SubtitleOverride {
         Media3SubtitleOverride(2f)
         Assert.assertTrue(Media3SubtitleOverride.Companion.initialized)
     }
+
+    @Test
+    fun shadowFields() {
+        // The Cinematic preset's soft shadow sets these on media3's SubtitlePainter
+        Media3SubtitleOverride(2f, 6f, 3f)
+        Assert.assertTrue(Media3SubtitleOverride.Companion.shadowSupported)
+    }
 }

@@ -179,20 +179,10 @@ class StreamChoiceService
                     result.first().stream with StreamChoiceReason.from(first, result)
                 }
             } else {
+                // Nothing chosen before: original language in surround when there is one
                 val audioLanguage = getPreferredLanguage(MediaStreamType.AUDIO, prefs, userConfig)
-                val stream =
-                    if (audioLanguage.isNotNullOrBlank()) {
-                        val sorted =
-                            candidates.sortedWith(compareBy<MediaStream> { it.language }.thenByDescending { it.channels })
-                        sorted.firstOrNull { it.language == audioLanguage && it.isDefault }
-                            ?: sorted.firstOrNull { it.language == audioLanguage }
-                            ?: sorted.firstOrNull { it.isDefault }
-                            ?: sorted.firstOrNull()
-                    } else {
-                        candidates.firstOrNull { it.isDefault }
-                            ?: candidates.firstOrNull()
-                    }
-                stream with StreamChoiceReason.UserPreferences
+                pickDefaultAudioStream(candidates, audioLanguage?.takeIf { it.isNotNullOrBlank() }) with
+                    StreamChoiceReason.UserPreferences
             }
 
         /**

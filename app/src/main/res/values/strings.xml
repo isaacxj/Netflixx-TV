@@ -385,10 +385,10 @@
     <string name="exoplayer_options">ExoPlayer Options</string>
     <string name="skip_segment_unknown">Skip Segment</string>
     <string name="skip_segment_commercial">Skip Ads</string>
-    <string name="skip_segment_preview">Skip Preview</string>
-    <string name="skip_segment_recap">Skip Recap</string>
-    <string name="skip_segment_outro">Skip Outro</string>
-    <string name="skip_segment_intro">Skip Intro</string>
+    <string name="skip_segment_preview">Skip preview</string>
+    <string name="skip_segment_recap">Skip recap</string>
+    <string name="skip_segment_outro">Skip credits</string>
+    <string name="skip_segment_intro">Skip intro</string>
     <string name="played">Played</string>
     <string name="filter">Filter</string>
     <string name="year">Year</string>
@@ -989,4 +989,56 @@
     <string name="managed_by_server">Managed by server</string>
     <string name="error">Error</string>
     <string name="dolby_vision_invalid">Invalid Dolby Vision</string>
+    <!-- Netflixx: audio track menu -->
+    <string name="audio_passthrough">%1$s passthrough</string>
+    <string name="audio_stereo_mix">Stereo mix</string>
+    <string name="audio_decoded">%1$s decoded</string>
+    <string name="audio_stereo">Stereo</string>
+    <string name="audio_playing_as">Playing as: %1$s</string>
+    <string name="audio_track_default">Default</string>
+    <string name="audio_track_commentary">Commentary</string>
+    <string name="audio_track_original">Original</string>
+    <!-- Netflixx: skip intro and credits -->
+    <string name="skip_intro_and_credits">Skip intro &amp; credits</string>
+    <string name="skip_intro_ask">Ask</string>
+    <string name="skip_intro_auto">Skip automatically</string>
+    <string name="skip_intro_off">Off</string>
+    <string-array name="skip_intro_and_credits_options">
+        <item>@string/skip_intro_ask</item>
+        <item>@string/skip_intro_auto</item>
+        <item>@string/skip_intro_off</item>
+    </string-array>
+    <string-array name="skip_intro_and_credits_summaries">
+        <item>A Skip intro button during intros and recaps, Next episode at the credits</item>
+        <item>Jump over intros and recaps, start the next episode at the credits</item>
+        <item>Play everything; Next up shows when the episode ends</item>
+    </string-array>
+    <string name="next_episode">Next episode</string>
+    <string name="next_episode_countdown">Next episode in %1$d</string>
+    <!-- Netflixx: subtitle presets -->
+    <string name="subtitle_preset">Look</string>
+    <string-array name="subtitle_presets">
+        <item>Cinematic</item>
+        <item>Classic with box</item>
+        <item>Large</item>
+        <item>Custom</item>
+    </string-array>
+    <string-array name="subtitle_preset_summaries">
+        <item>White condensed text, thin outline and soft shadow, no box</item>
+        <item>System font on a dark box</item>
+        <item>Cinematic, bigger for across the room</item>
+        <item>Your own mix of the settings below</item>
+    </string-array>
+    <string name="subtitle_outline">Outline</string>
+    <string name="subtitle_soft_shadow">Soft shadow</string>
+    <string name="subtitle_background_box">Background box</string>
+    <string name="subtitle_vertical_position">Vertical position</string>
+    <string name="subtitle_cinematic_font">Cinematic font</string>
+    <string name="subtitle_cinematic_font_on">Barlow Semi Condensed</string>
+    <string name="subtitle_cinematic_font_off">System font</string>
+    <string name="subtitle_max_two_lines">Two lines at most</string>
+    <string name="subtitle_max_two_lines_on">Longer subtitles wrap to the width instead</string>
+    <string name="subtitle_override_styled">Override styled subtitles</string>
+    <string name="subtitle_override_styled_on">ASS/SSA and styled WebVTT use this look too</string>
+    <string name="subtitle_override_styled_off">ASS/SSA keep their own look. Picture subtitles (PGS, VobSub) can\'t be restyled</string>
 </resources>

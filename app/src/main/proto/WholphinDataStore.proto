@@ -143,6 +143,12 @@ enum BackgroundStyle{
   BG_BOXED = 2;
 }
 
+// Netflixx: which typeface text subtitles use
+enum SubtitleFont{
+  SUBTITLE_FONT_SYSTEM = 0;
+  SUBTITLE_FONT_CINEMATIC = 1;
+}
+
 message SubtitlePreferences{
   int32 font_size = 1;
   int32 font_color = 2;
@@ -158,6 +164,11 @@ message SubtitlePreferences{
   int32 edge_thickness = 12;
   int32 image_subtitle_opacity = 13;
   bool use_separate_hdr = 14;
+  // Netflixx additions
+  bool soft_shadow = 15;           // soft drop shadow under the outline
+  SubtitleFont font = 16;
+  bool override_styled = 17;       // restyle ASS/SSA too, instead of keeping their own look
+  int32 max_lines = 18;            // longer cues are reflowed to fit; 0 = leave as authored
 }
 
 message LiveTvPreferences {
