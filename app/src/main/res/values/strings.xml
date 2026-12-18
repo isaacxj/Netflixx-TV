@@ -1041,4 +1041,22 @@
     <string name="subtitle_override_styled">Override styled subtitles</string>
     <string name="subtitle_override_styled_on">ASS/SSA and styled WebVTT use this look too</string>
     <string name="subtitle_override_styled_off">ASS/SSA keep their own look. Picture subtitles (PGS, VobSub) can\'t be restyled</string>
+    <!-- Discover page rows -->
+    <string name="discover_section_top10">Top 10 across streaming</string>
+    <string name="discover_section_for_you">Picked for you</string>
+    <string name="discover_section_browse">Browse</string>
+    <string name="discover_top10_netflix">Top 10 on Netflix this week</string>
+    <string name="discover_popular_on">Popular on %1$s</string>
+    <string name="discover_rank_on">#%1$d on %2$s</string>
+    <string name="discover_because_you_watched">Because you watched %1$s</string>
+    <string name="discover_new_on_services">New on your streaming services</string>
+    <string name="discover_acclaimed">Critically acclaimed</string>
+    <string name="discover_hidden_gems">Hidden gems</string>
+    <string name="discover_genre_picks">%1$s picks</string>
+    <string name="discover_seasonal_holiday">Holiday favorites</string>
+    <string name="discover_seasonal_new_year">Ring in the new year</string>
+    <string name="discover_seasonal_date_night">Date night</string>
+    <string name="discover_seasonal_summer">Summer movies</string>
+    <string name="discover_seasonal_halloween">Halloween picks</string>
+    <string name="discover_seasonal_thanksgiving">Thanksgiving</string>
 </resources>

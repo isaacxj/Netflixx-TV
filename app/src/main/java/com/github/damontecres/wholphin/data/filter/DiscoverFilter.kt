@@ -66,6 +66,11 @@ data class DiscoverFilter(
     // val watchProviders: String? = null,
     val status: List<TvShowStatus>? = null,
     val certification: List<String>? = null,
+    // Streaming services (TMDB watch provider ids), any of them: "on Netflix or Max"
+    val watchProviders: List<Int>? = null,
+    // First release (movies) or first air date (TV), yyyy-MM-dd, inclusive
+    val releasedAfter: String? = null,
+    val releasedBefore: String? = null,
 //    val certificationGte: String? = null,
 //    val certificationLte: String? = null,
 //    val certificationCountry: String? = null, // US
@@ -93,6 +98,15 @@ data class DiscoverFilter(
         return newFilter
     }
 
+    /**
+     * TMDB's with_watch_providers: the Studios filter's picks must all match (","), the
+     * [watchProviders] list any one of them ("|"). Null when neither is set.
+     */
+    private val watchProvidersParam: String?
+        get() =
+            networkIds?.takeIf { it.isNotEmpty() }?.joinToString(",")
+                ?: watchProviders?.takeIf { it.isNotEmpty() }?.joinToString("|")
+
     suspend fun discoverTv(
         searchApi: SearchApi,
         page: Int,
@@ -105,18 +119,16 @@ data class DiscoverFilter(
             keywords = keywordIds?.joinToString(",") { it.toString() },
             excludeKeywords = excludeKeywordIds?.joinToString(",") { it.toString() },
             sortBy = sortBy?.key(true),
-//            firstAirDateGte = firstAirDateGte?.let { dateFormatter.format(it) },
-//            firstAirDateLte = firstAirDateLte?.let { dateFormatter.format(it) },
+            firstAirDateGte = releasedAfter,
+            firstAirDateLte = releasedBefore,
             withRuntimeGte = withRuntimeGte?.inWholeMinutes?.toInt(),
             withRuntimeLte = withRuntimeLte?.inWholeMinutes?.toInt(),
             voteAverageGte = voteAverageGte,
             voteAverageLte = voteAverageLte,
             voteCountGte = voteCountGte,
             voteCountLte = voteCountLte,
-            // TODO
-//            watchRegion = watchRegion,
-            watchRegion = networkIds?.let { "US" },
-            watchProviders = networkIds?.joinToString(",") { it.toString() },
+            watchRegion = watchProvidersParam?.let { watchRegion ?: "US" },
+            watchProviders = watchProvidersParam,
             status = status?.joinToString("|") { it.ordinal.toString() },
             certification = certification?.joinToString("|"),
 //            certificationGte = certificationGte,
@@ -137,18 +149,16 @@ data class DiscoverFilter(
             keywords = keywordIds?.joinToString(",") { it.toString() },
             excludeKeywords = excludeKeywordIds?.joinToString(",") { it.toString() },
             sortBy = sortBy?.key(false),
-//            firstAirDateGte = firstAirDateGte?.let { dateFormatter.format(it) },
-//            firstAirDateLte = firstAirDateLte?.let { dateFormatter.format(it) },
+            primaryReleaseDateGte = releasedAfter,
+            primaryReleaseDateLte = releasedBefore,
             withRuntimeGte = withRuntimeGte?.inWholeMinutes?.toInt(),
             withRuntimeLte = withRuntimeLte?.inWholeMinutes?.toInt(),
             voteAverageGte = voteAverageGte,
             voteAverageLte = voteAverageLte,
             voteCountGte = voteCountGte,
             voteCountLte = voteCountLte,
-            // TODO
-//            watchRegion = watchRegion,
-            watchRegion = networkIds?.let { "US" },
-            watchProviders = networkIds?.joinToString(",") { it.toString() },
+            watchRegion = watchProvidersParam?.let { watchRegion ?: "US" },
+            watchProviders = watchProvidersParam,
 //            status = status,
             certification = certification?.joinToString("|"),
 //            certificationGte = certificationGte,
